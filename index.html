@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Telegram redirect</title>
+    <meta name="description" content="Redirects Telegram links to the app and shows a browser fallback.">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="theme-color" content="#30c7ec">
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <style>
+        :root {
+            --accent: #16d9e3;
+            --accent-secondary: #46aef7;
+            --surface: #ffffff;
+            --text-on-accent: #ffffff;
+            --shadow: 0 1rem 3rem rgba(18, 65, 95, 0.18);
+            --radius: 1rem;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            min-height: 100%;
+            line-height: 1.5;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            padding: 1.5rem;
+            background-image: radial-gradient(circle 350px at center, var(--accent) 0, #30c7ec 47%, var(--accent-secondary) 100%);
+            color: var(--text-on-accent);
+            font-family: Ubuntu, Optima, "Trebuchet MS", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: clamp(11px, 2.2vw, 24px);
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .page {
+            width: 100%;
+            display: grid;
+            place-items: center;
+        }
+
+        .panel {
+            width: min(100%, 40rem);
+            text-align: center;
+        }
+
+        .buttons {
+            display: inline-flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            padding: 0.25rem;
+            background-color: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .btn {
+            display: block;
+            padding: 0.6em 1em;
+            border-radius: calc(var(--radius) - 0.25rem);
+        }
+
+        .label {
+            position: relative;
+            display: inline-block;
+            max-width: 100%;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        .btnlabel {
+            color: var(--accent);
+        }
+
+        .btnlabel::after {
+            position: absolute;
+            inset: auto auto 0 0;
+            width: 0;
+            content: "";
+            border-bottom: 0.05em solid currentColor;
+            transition: width 0.2s ease;
+        }
+
+        a.btn:hover .btnlabel::after,
+        a.btn:focus-visible .btnlabel::after {
+            width: 100%;
+        }
+
+        .buttons--wide {
+            width: 100%;
+        }
+
+        .white {
+            color: var(--text-on-accent);
+        }
+
+        .dark {
+            font-weight: 700;
+        }
+
+        .block {
+            display: block;
+        }
+
+        .spacing-top {
+            margin-top: 1rem;
+        }
+
+        .target-link {
+            display: inline-block;
+            max-width: 100%;
+            padding: 0.25rem 0.5rem;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .noscript {
+            position: fixed;
+            inset: auto 1rem 1rem;
+            margin: 0;
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            background-color: rgba(19, 40, 55, 0.92);
+            color: #ffffff;
+            font: 0.875rem/1.4 system-ui, sans-serif;
+            box-shadow: var(--shadow);
+        }
+
+        @media (max-width: 480px) {
+            .buttons {
+                width: min(100%, 20rem);
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="page">
+    <section id="wrapper" class="panel" aria-labelledby="page-title">
+        <h1 id="page-title" class="sr-only">Telegram redirect</h1>
+
+        <div id="buttons" class="buttons" hidden>
+            <div>
+                <a id="tgopen" class="btn" href="#" hidden>
+                    <span id="tglabel" class="label btnlabel"></span>
+                </a>
+            </div>
+        </div>
+
+        <p class="spacing-top">
+            <a id="target" class="target-link" href="#" hidden>
+                <span id="tlabel" class="label white"></span>
+            </a>
+        </p>
+
+        <section id="instr" hidden aria-live="polite">
+            <p id="instruction-text" class="label white block">
+            </p>
+
+            <div class="buttons buttons--wide spacing-top">
+                <div class="btn block" aria-hidden="true">
+                    <span id="example-title" class="label btnlabel">Пример</span>
+                </div>
+                <div>
+                    <a id="example-link" class="btn block" href="#">
+                        <span id="example-prefix" class="label btnlabel"></span>
+                        <span id="example-suffix" class="label btnlabel dark">https://t.me/xuyanet</span>
+                    </a>
+                </div>
+            </div>
+
+            <p class="spacing-top">
+                <a href="https://github.com/roslovets/tg/" rel="noopener noreferrer">
+                    <span id="details-label" class="label white">Подробнее</span>
+                </a>
+            </p>
+        </section>
+    </section>
+</main>
+
+<noscript>
+    <p class="noscript">Для автоматического перенаправления нужен JavaScript.</p>
+</noscript>
+
+<script>
+    (() => {
+        'use strict';
+
+        const TEXT = {
+            ru: {
+                openInTelegram: 'Открыть в Telegram',
+                instruction: 'Чтобы починить короткую ссылку Telegram, добавьте ее к текущему адресу',
+                example: 'Пример',
+                details: 'Подробнее'
+            },
+            en: {
+                openInTelegram: 'Open in Telegram',
+                instruction: 'To fix a short Telegram link, append it to the current address',
+                example: 'Example',
+                details: 'Learn more'
+            }
+        };
+
+        const locale = (navigator.language || navigator.userLanguage || 'en').toLowerCase();
+        const strings = locale.startsWith('ru') ? TEXT.ru : TEXT.en;
+        const rawUrl = window.location.hash.slice(1);
+        const displayUrl = rawUrl.replace(/^https?:\/\//i, '');
+
+        const elements = {
+            buttons: document.getElementById('buttons'),
+            tgOpen: document.getElementById('tgopen'),
+            target: document.getElementById('target'),
+            tgLabel: document.getElementById('tglabel'),
+            targetLabel: document.getElementById('tlabel'),
+            instruction: document.getElementById('instruction-text'),
+            instr: document.getElementById('instr'),
+            exampleLink: document.getElementById('example-link'),
+            examplePrefix: document.getElementById('example-prefix'),
+            exampleSuffix: document.getElementById('example-suffix'),
+            exampleTitle: document.getElementById('example-title'),
+            details: document.getElementById('details-label')
+        };
+
+        const show = (element) => {
+            element.hidden = false;
+        };
+
+        function applyStaticText() {
+            elements.instruction.textContent = strings.instruction;
+            elements.exampleTitle.textContent = strings.example;
+            elements.details.textContent = strings.details;
+        }
+
+        function buildExampleLink() {
+            const baseUrl = `${window.location.origin}${window.location.pathname}${window.location.search}#`;
+            const sampleUrl = 'https://t.me/xuyanet';
+
+            elements.exampleLink.href = `${baseUrl}${sampleUrl}`;
+            elements.examplePrefix.textContent = baseUrl;
+            elements.exampleSuffix.textContent = sampleUrl;
+        }
+
+        function parseTargetUrl(urlString) {
+            try {
+                return new URL(urlString);
+            } catch {
+                return null;
+            }
+        }
+
+        function buildTelegramLink(url) {
+            const pathParts = url.pathname.split('/').filter(Boolean);
+            const [section = '', item = ''] = pathParts;
+            let telegramUrl = '';
+
+            switch (section) {
+                case 'socks':
+                    telegramUrl = `tg://socks${url.search}`;
+                    break;
+                case 'share':
+                    telegramUrl = `tg://msg_${item}${url.search}`;
+                    break;
+                case 'joinchat':
+                    telegramUrl = `tg://join?invite=${item}`;
+                    break;
+                case 'addstickers':
+                    telegramUrl = `tg://addstickers?set=${item}`;
+                    break;
+                case 'proxy':
+                    telegramUrl = `tg://proxy${url.search}`;
+                    break;
+                default:
+                    if (!section) {
+                        return '';
+                    }
+
+                    telegramUrl = `tg://resolve?domain=${section}${url.search.replace('?start=', '&start=')}`;
+
+                    if (item) {
+                        telegramUrl += `&post=${item}`;
+                    }
+                    break;
+            }
+
+            return telegramUrl;
+        }
+
+        function ensureVisibleHash() {
+            if (window.location.hash) {
+                return;
+            }
+
+            const currentUrl = new URL(window.location.href);
+            currentUrl.hash = '#';
+            window.history.replaceState(null, '', currentUrl.toString());
+        }
+
+        function showInstructionState() {
+            ensureVisibleHash();
+            show(elements.instr);
+        }
+
+        function showRedirectState(urlString) {
+            const parsedUrl = parseTargetUrl(urlString);
+
+            if (!parsedUrl) {
+                showInstructionState();
+                return;
+            }
+
+            const telegramUrl = buildTelegramLink(parsedUrl);
+
+            elements.tgLabel.textContent = strings.openInTelegram;
+            elements.tgOpen.href = telegramUrl || urlString;
+            elements.target.href = urlString;
+            elements.targetLabel.textContent = displayUrl;
+
+            show(elements.buttons);
+            show(elements.tgOpen);
+            show(elements.target);
+
+            if (telegramUrl) {
+                window.location.href = telegramUrl;
+            }
+        }
+
+        applyStaticText();
+        buildExampleLink();
+
+        if (displayUrl) {
+            showRedirectState(rawUrl);
+        } else {
+            showInstructionState();
+        }
+    })();
+</script>
+</body>
+</html>
